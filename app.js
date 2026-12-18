@@ -1119,4 +1119,14 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator) || window.location.protocol === "file:") return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+
+registerServiceWorker();
 bootstrap();
