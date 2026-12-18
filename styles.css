@@ -49,10 +49,12 @@ body {
 }
 
 body {
-  padding: 12px 18px;
+  padding: 10px 18px 12px;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 10px;
 }
 
 /* Main Framed Retro Console */
@@ -753,6 +755,30 @@ body {
   display: block;
 }
 
+/* Subtle Bottom GitHub Icon Link */
+.page-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink);
+  opacity: 0.65;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.github-link:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
 /* Keyframes */
 @keyframes countdownPop {
   0% { transform: scale(0.6); opacity: 0; }
@@ -783,8 +809,8 @@ body {
 /* Mobile Layout (Matches Uploaded Retro Mockup) */
 @media (max-width: 880px) {
   body {
-    padding: 10px;
-    align-items: flex-start;
+    padding: 10px 10px 16px;
+    justify-content: flex-start;
   }
 
   .retro-console {

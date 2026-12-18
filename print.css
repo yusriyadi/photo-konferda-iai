@@ -602,6 +602,27 @@ body {
   line-height: 1.4;
 }
 
+.sidebar-repo {
+  display: flex;
+  justify-content: center;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink-muted);
+  transition: color 0.15s ease, transform 0.12s ease;
+}
+
+.github-link:hover {
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
 /* Right Area: A4 Sheets Preview */
 .sheets-viewport {
   background: var(--studio-mat);
