@@ -63,8 +63,14 @@
               REC · 5:3
             </div>
 
-            <!-- Top-Right Retro HUD Buttons (GRID + BELAKANG/DEPAN) -->
+            <!-- Top-Right Retro HUD Buttons (CAM SELECT + GRID + BELAKANG/DEPAN) -->
             <div class="hud-actions">
+              <select
+                id="cameraSelect"
+                class="hud-select hidden"
+                aria-label="Pilih perangkat kamera"
+                title="Pilih kamera yang terhubung"
+              ></select>
               <button
                 id="gridToggleBtn"
                 type="button"
@@ -77,7 +83,7 @@
               <button
                 id="flipCameraBtn"
                 type="button"
-                class="hud-btn"
+                class="hud-btn hidden"
                 aria-label="Ganti kamera depan atau belakang"
                 title="Ganti kamera depan atau belakang utama (1x)"
                 disabled

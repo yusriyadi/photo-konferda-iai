@@ -2,7 +2,7 @@
  * Service Worker — Offline-First PWA for Photo Booth PD IAI Jawa Tengah 2026
  */
 
-const CACHE_NAME = "iai-photobooth-v1";
+const CACHE_NAME = "iai-photobooth-v2";
 
 const PRECACHE_ASSETS = [
   "./",

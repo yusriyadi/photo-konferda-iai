@@ -20,6 +20,7 @@ const SESSION_CONFIG = {
   allowedTimers: [0, 3, 5],
   defaultTimerSeconds: 3,
   timerStorageKey: "iai_photobooth_timer_seconds",
+  cameraStorageKey: "iai_photobooth_camera_device_id",
   intermissionMs: 1100,
   manualCooldownMs: 280,
   smileHoldMs: 260,
@@ -134,6 +135,7 @@ const elements = {
   statusText: document.getElementById("statusText"),
   cameraVideo: document.getElementById("cameraVideo"),
   thirdsGrid: document.getElementById("thirdsGrid"),
+  cameraSelect: document.getElementById("cameraSelect"),
   gridToggleBtn: document.getElementById("gridToggleBtn"),
   flipCameraBtn: document.getElementById("flipCameraBtn"),
   flipCameraLabel: document.getElementById("flipCameraLabel"),
@@ -168,6 +170,9 @@ const state = {
   phase: "loading", // 'loading' | 'ready' | 'capturing' | 'result' | 'error'
   stream: null,
   facingMode: "user", // 'user' (depan) | 'environment' (belakang utama 1x)
+  activeDeviceId: null,
+  availableCameras: [], // videoinput MediaDeviceInfo[]
+  hasRearCamera: false,
   showGrid: true,
   isSwitchingCamera: false,
   timerSeconds: SESSION_CONFIG.defaultTimerSeconds,
@@ -478,9 +483,81 @@ function updateFlipCameraUI() {
   elements.cameraVideo.classList.toggle("is-mirrored", isFront);
   elements.flipCameraLabel.textContent = isFront ? "BELAKANG" : "DEPAN";
 
-  const hideFlip = state.phase === "capturing";
-  elements.flipCameraBtn.classList.toggle("hidden", hideFlip);
-  elements.flipCameraBtn.disabled = state.isSwitchingCamera || !state.stream || hideFlip;
+  const isCapturing = state.phase === "capturing";
+  const showFlip = state.hasRearCamera && !isCapturing;
+  elements.flipCameraBtn.classList.toggle("hidden", !showFlip);
+  elements.flipCameraBtn.disabled = state.isSwitchingCamera || !state.stream || isCapturing;
+
+  const showSelect = state.availableCameras.length >= 2 && !isCapturing;
+  elements.cameraSelect.classList.toggle("hidden", !showSelect);
+  elements.cameraSelect.disabled = state.isSwitchingCamera || !state.stream || isCapturing;
+}
+
+function savePreferredCameraId(deviceId) {
+  try {
+    if (deviceId) {
+      localStorage.setItem(SESSION_CONFIG.cameraStorageKey, deviceId);
+    } else {
+      localStorage.removeItem(SESSION_CONFIG.cameraStorageKey);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadPreferredCameraId() {
+  try {
+    return localStorage.getItem(SESSION_CONFIG.cameraStorageKey) || null;
+  } catch {
+    return null;
+  }
+}
+
+function isRearCameraDevice(device) {
+  const label = (device?.label || "").toLowerCase();
+  const caps = typeof device?.getCapabilities === "function" ? device.getCapabilities() : null;
+  const capFacing = Array.isArray(caps?.facingMode) ? caps.facingMode : [];
+  if (capFacing.includes("environment")) return true;
+  if (capFacing.includes("user")) return false;
+  if (/(front|user|selfie|depan|facetime|truedepth)/.test(label)) return false;
+  return /(back|rear|environment|belakang)/.test(label);
+}
+
+function formatCameraLabel(device, index) {
+  const raw = (device.label || "").trim();
+  if (!raw) return `KAMERA ${index + 1}`;
+  // Strip verbose hardware USB IDs like "(046d:082d)" for a cleaner retro HUD label
+  return raw.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "").trim();
+}
+
+/**
+ * Refreshes the list of connected videoinput devices and reveals the selector only if >= 2 cameras exist.
+ */
+async function refreshCameraList() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoInputs = devices.filter((d) => d.kind === "videoinput" && d.deviceId);
+    state.availableCameras = videoInputs;
+    state.hasRearCamera = videoInputs.some(isRearCameraDevice);
+
+    elements.cameraSelect.innerHTML = "";
+    videoInputs.forEach((device, idx) => {
+      const opt = document.createElement("option");
+      opt.value = device.deviceId;
+      opt.textContent = formatCameraLabel(device, idx);
+      elements.cameraSelect.appendChild(opt);
+    });
+
+    if (state.activeDeviceId && videoInputs.some((d) => d.deviceId === state.activeDeviceId)) {
+      elements.cameraSelect.value = state.activeDeviceId;
+    }
+
+    updateFlipCameraUI();
+  } catch (err) {
+    console.warn("Gagal membaca daftar kamera:", err);
+  }
 }
 
 function toggleGrid() {
@@ -918,13 +995,30 @@ async function shareStrip() {
 }
 
 /**
- * Acquires a camera stream for the given facingMode, selecting the 1x main lens for rear camera.
+ * Acquires a camera stream by explicit deviceId or facingMode (selecting 1x main lens for rear camera).
  */
-async function acquireCameraStream(targetFacingMode) {
+async function acquireCameraStream(targetFacingMode, preferredDeviceId = null) {
   const baseVideo = {
     width: { ideal: 1280 },
     height: { ideal: 720 },
   };
+
+  // 0. If user explicitly picked a camera deviceId (e.g. external USB webcam), use it directly
+  if (preferredDeviceId) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { ...baseVideo, deviceId: { exact: preferredDeviceId } },
+        audio: false,
+      });
+      const track = stream.getVideoTracks()[0];
+      if (track && isRearCameraDevice({ label: track.label, getCapabilities: () => track.getCapabilities?.() })) {
+        await enforceMainLensZoom(stream);
+      }
+      return stream;
+    } catch (err) {
+      console.warn("Saved/selected camera device unavailable, falling back:", err);
+    }
+  }
 
   // 1. Try choosing the best explicit deviceId (especially to avoid 0.5x / ultra-wide rear lenses)
   const preferredDevice = await findBestCameraDevice(targetFacingMode);
@@ -980,7 +1074,7 @@ async function acquireCameraStream(targetFacingMode) {
 /**
  * Initializes webcam stream with user-friendly error handling.
  */
-async function initCamera(targetFacingMode = state.facingMode) {
+async function initCamera(targetFacingMode = state.facingMode, preferredDeviceId = null) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     state.phase = "error";
     setStatus("error", "NO CAM");
@@ -1001,7 +1095,11 @@ async function initCamera(targetFacingMode = state.facingMode) {
   setStatus("loading", "MEMUAT");
   showCameraOverlay({
     loading: true,
-    title: targetFacingMode === "environment" ? "Beralih ke kamera belakang (1×)..." : "Menghubungkan ke kamera...",
+    title: preferredDeviceId
+      ? "Beralih kamera..."
+      : targetFacingMode === "environment"
+        ? "Beralih ke kamera belakang (1×)..."
+        : "Menghubungkan ke kamera...",
     hint: "Izinkan akses kamera pada browser untuk mulai berfoto.",
     allowRetry: false,
   });
@@ -1012,17 +1110,39 @@ async function initCamera(targetFacingMode = state.facingMode) {
   }
 
   try {
-    const stream = await acquireCameraStream(targetFacingMode);
+    const stream = await acquireCameraStream(targetFacingMode, preferredDeviceId);
     const activeTrack = stream.getVideoTracks()[0];
-    const reportedFacing = activeTrack?.getSettings?.().facingMode;
+    const trackSettings = activeTrack?.getSettings?.() || {};
+    const reportedFacing = trackSettings.facingMode;
+    const trackLooksRear = activeTrack
+      ? isRearCameraDevice({
+          label: activeTrack.label,
+          getCapabilities: () => activeTrack.getCapabilities?.(),
+        })
+      : false;
 
-    state.facingMode =
-      reportedFacing === "user" || reportedFacing === "environment"
-        ? reportedFacing
-        : targetFacingMode;
+    state.activeDeviceId = trackSettings.deviceId || preferredDeviceId || null;
+    if (reportedFacing === "user" || reportedFacing === "environment") {
+      state.facingMode = reportedFacing;
+    } else if (preferredDeviceId) {
+      state.facingMode = trackLooksRear ? "environment" : "user";
+    } else {
+      state.facingMode = targetFacingMode;
+    }
+
     state.stream = stream;
     elements.cameraVideo.srcObject = stream;
     await elements.cameraVideo.play();
+
+    // Auto-recover if an external USB webcam gets unplugged while idle
+    if (activeTrack) {
+      activeTrack.addEventListener("ended", () => {
+        if (state.stream === stream && state.phase !== "capturing") {
+          savePreferredCameraId(null);
+          initCamera("user", null);
+        }
+      });
+    }
 
     hideCameraOverlay();
     state.isSwitchingCamera = false;
@@ -1032,6 +1152,7 @@ async function initCamera(targetFacingMode = state.facingMode) {
       state.phase === "result" ? "done" : "ready",
       state.phase === "result" ? "SELESAI" : "SIAP"
     );
+    await refreshCameraList();
     updateStepIndicators();
     updatePrimaryActionUI();
     updateFlipCameraUI();
@@ -1062,7 +1183,17 @@ async function initCamera(targetFacingMode = state.facingMode) {
 async function toggleCamera() {
   if (state.isSwitchingCamera || state.phase === "capturing") return;
   const nextFacing = state.facingMode === "user" ? "environment" : "user";
-  await initCamera(nextFacing);
+  await initCamera(nextFacing, null);
+  if (state.activeDeviceId) {
+    savePreferredCameraId(state.activeDeviceId);
+  }
+}
+
+async function selectCameraById(deviceId) {
+  if (!deviceId || state.isSwitchingCamera || state.phase === "capturing") return;
+  if (deviceId === state.activeDeviceId) return;
+  savePreferredCameraId(deviceId);
+  await initCamera(state.facingMode, deviceId);
 }
 
 async function bootstrap() {
@@ -1081,14 +1212,24 @@ async function bootstrap() {
     setStatus("error", "ERROR");
   }
 
-  await initCamera();
+  const savedCameraId = loadPreferredCameraId();
+  await initCamera("user", savedCameraId);
+
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") {
+    navigator.mediaDevices.addEventListener("devicechange", () => {
+      refreshCameraList();
+    });
+  }
 }
 
 /* Event Listeners */
 elements.startBtn.addEventListener("click", startSession);
+elements.cameraSelect.addEventListener("change", () => {
+  selectCameraById(elements.cameraSelect.value);
+});
 elements.gridToggleBtn.addEventListener("click", toggleGrid);
 elements.flipCameraBtn.addEventListener("click", toggleCamera);
-elements.retryCameraBtn.addEventListener("click", () => initCamera(state.facingMode));
+elements.retryCameraBtn.addEventListener("click", () => initCamera(state.facingMode, state.activeDeviceId));
 elements.downloadBtn.addEventListener("click", downloadStrip);
 elements.shareBtn.addEventListener("click", shareStrip);
 elements.newSessionBtn.addEventListener("click", resetSession);
