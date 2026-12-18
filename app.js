@@ -523,11 +523,84 @@ function isRearCameraDevice(device) {
   return /(back|rear|environment|belakang)/.test(label);
 }
 
-function formatCameraLabel(device, index) {
-  const raw = (device.label || "").trim();
-  if (!raw) return `KAMERA ${index + 1}`;
-  // Strip verbose hardware USB IDs like "(046d:082d)" for a cleaner retro HUD label
-  return raw.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "").trim();
+/**
+ * Builds human-friendly camera labels (Bahasa Indonesia for Android/iOS mobile lenses,
+ * clean hardware names for desktop/USB webcams) with automatic deduplication.
+ */
+function buildFriendlyCameraLabels(videoInputs) {
+  // Identify which rear lens is the primary 1x main camera
+  const rearDevices = videoInputs.filter(isRearCameraDevice);
+  let mainRearId = null;
+  if (rearDevices.length > 0) {
+    const bestRear = rearDevices
+      .map((device, idx) => ({ device, score: scoreRearCamera(device, idx) }))
+      .sort((a, b) => b.score - a.score)[0];
+    mainRearId = bestRear?.device?.deviceId || null;
+  }
+
+  const baseLabels = videoInputs.map((device, index) => {
+    const cleaned = (device.label || "")
+      .replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "")
+      .trim();
+    const lower = cleaned.toLowerCase();
+
+    if (!cleaned) return `Kamera ${index + 1}`;
+
+    const isAndroidRaw = /^camera2?\s*\d+/i.test(cleaned);
+    const isGenericMobile =
+      isAndroidRaw ||
+      /^(front|back|rear|user|environment)\b.*\b(camera|facing)\b/i.test(cleaned) ||
+      /^(facing\s+(front|back))$/i.test(cleaned);
+
+    if (isGenericMobile) {
+      if (isRearCameraDevice(device)) {
+        if (/ultra[\s-]?wide|ultrawide|0[.,]5x?|super[\s-]?wide/.test(lower)) {
+          return "Belakang (0.5× Wide)";
+        }
+        if (/telephoto|\btele\b|periscope/.test(lower)) {
+          return "Belakang (Tele)";
+        }
+        if (/macro/.test(lower)) {
+          return "Belakang (Macro)";
+        }
+        if (/dual|triple/.test(lower)) {
+          return "Belakang (Multi)";
+        }
+        if (device.deviceId === mainRearId) {
+          return "Kamera Belakang (Utama)";
+        }
+        return "Kamera Belakang";
+      }
+
+      if (/(front|user|selfie|depan|truedepth)/.test(lower)) {
+        return "Kamera Depan";
+      }
+    }
+
+    // Desktop / USB / External webcams keep their recognizable hardware name
+    return cleaned;
+  });
+
+  // Deduplicate identical labels (e.g. multiple generic "Kamera Belakang" -> "Kamera Belakang 2", "3")
+  const totals = new Map();
+  baseLabels.forEach((lbl) => totals.set(lbl, (totals.get(lbl) || 0) + 1));
+
+  const seen = new Map();
+  return baseLabels.map((lbl) => {
+    const count = (seen.get(lbl) || 0) + 1;
+    seen.set(lbl, count);
+    if ((totals.get(lbl) || 0) > 1) {
+      // If "Kamera Belakang (Utama)" exists, number extra "Kamera Belakang" starting from 2
+      if (lbl === "Kamera Belakang" && mainRearId) {
+        return `Kamera Belakang ${count + 1}`;
+      }
+      return `${lbl} ${count}`;
+    }
+    if (lbl === "Kamera Belakang" && mainRearId) {
+      return "Kamera Belakang 2";
+    }
+    return lbl;
+  });
 }
 
 /**
@@ -542,11 +615,13 @@ async function refreshCameraList() {
     state.availableCameras = videoInputs;
     state.hasRearCamera = videoInputs.some(isRearCameraDevice);
 
+    const friendlyLabels = buildFriendlyCameraLabels(videoInputs);
+
     elements.cameraSelect.innerHTML = "";
     videoInputs.forEach((device, idx) => {
       const opt = document.createElement("option");
       opt.value = device.deviceId;
-      opt.textContent = formatCameraLabel(device, idx);
+      opt.textContent = friendlyLabels[idx];
       elements.cameraSelect.appendChild(opt);
     });
 
