@@ -1,0 +1,830 @@
+:root {
+  --backdrop-bg: #dbe6de;
+  --backdrop-dot: #b6c8bc;
+  --console-bg: #eef6f0;
+  --header-bg: #e1eee5;
+  --panel-bg: #e6f2e9;
+
+  --ink: #0d2b1a;
+  --ink-muted: #3c5c49;
+  --camera-bg: #112d1d;
+  --camera-frame: #1c442d;
+  --camera-line: #2d5f42;
+
+  --iai-green: #166a39;
+  --iai-green-hover: #11572e;
+  --retro-gold: #ecc44e;
+  --retro-gold-hover: #deb338;
+  --status-green: #1b8c4b;
+
+  --border-w: 2px;
+  --shadow-hard: 4px 4px 0 #0d2b1a;
+  --shadow-hard-sm: 3px 3px 0 #0d2b1a;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background-color: var(--backdrop-bg);
+  background-image: radial-gradient(var(--backdrop-dot) 1.25px, transparent 1.25px);
+  background-size: 16px 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+body {
+  padding: 12px 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Main Framed Retro Console */
+.retro-console {
+  width: 100%;
+  max-width: 1040px;
+  background: var(--console-bg);
+  border: var(--border-w) solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Retro Header */
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 18px;
+  background: var(--header-bg);
+  border-bottom: var(--border-w) solid var(--ink);
+}
+
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.brand-title {
+  font-size: 1.22rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.brand-org {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* Retro Boxed Status Pill */
+.retro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  background: #ffffff;
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-hard-sm);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--retro-gold);
+}
+
+.status-ready .status-dot,
+.status-done .status-dot {
+  background: var(--status-green);
+}
+
+.status-capturing {
+  background: #fff6d6;
+}
+
+.status-capturing .status-dot {
+  background: #e09f1f;
+  animation: pulseDot 0.75s infinite ease-in-out;
+}
+
+.status-error {
+  background: #fdecec;
+  color: #9b1c1c;
+}
+
+.status-error .status-dot {
+  background: #dc2626;
+}
+
+/* Protocol Warning */
+.protocol-warning {
+  margin: 14px 20px 0;
+  padding: 10px 14px;
+  background: #fff7d6;
+  border: var(--border-w) solid var(--ink);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.protocol-warning code {
+  font-family: var(--font-mono);
+  background: rgba(13, 43, 26, 0.08);
+  padding: 1px 5px;
+}
+
+/* Main 2-Column Body */
+.console-body {
+  padding: 14px 18px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(270px, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* Left Column */
+.camera-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Dark Forest Retro Camera Housing */
+.camera-housing {
+  background: var(--camera-bg);
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-hard);
+  padding: 10px 10px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewfinder-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 540 / 325;
+  overflow: hidden;
+  background: #0b2014;
+  border: 1px solid var(--camera-line);
+}
+
+#cameraVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#cameraVideo.is-mirrored {
+  transform: scaleX(-1);
+}
+
+/* Rule-of-Thirds Grid */
+.thirds-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 0.16s ease;
+}
+
+.thirds-grid.is-off {
+  opacity: 0;
+}
+
+.grid-v,
+.grid-h {
+  position: absolute;
+  background: rgba(235, 246, 239, 0.18);
+}
+
+.grid-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.grid-v.v1 { left: 33.333%; }
+.grid-v.v2 { left: 66.666%; }
+
+.grid-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.grid-h.h1 { top: 33.333%; }
+.grid-h.h2 { top: 66.666%; }
+
+/* Gold Viewfinder Corner Brackets */
+.vf-corners {
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.vf-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--retro-gold);
+  border-style: solid;
+}
+
+.vf-corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.vf-corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.vf-corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.vf-corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+/* Top-Left REC HUD */
+.hud-rec {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 4px 9px;
+  background: rgba(11, 32, 20, 0.8);
+  color: #edf6ef;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+/* Top-Right Retro HUD Buttons */
+.hud-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.hud-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(235, 246, 239, 0.55);
+  background: rgba(11, 32, 20, 0.78);
+  color: #edf6ef;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.hud-btn:hover:not(:disabled) {
+  background: rgba(22, 106, 57, 0.9);
+  border-color: var(--retro-gold);
+}
+
+.hud-btn.is-active {
+  border-color: var(--retro-gold);
+  color: var(--retro-gold);
+}
+
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Active Pose Banner */
+.hud-pose {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 4px 12px;
+  background: var(--retro-gold);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Countdown Overlay */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 32, 20, 0.3);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.countdown-number {
+  font-family: var(--font-mono);
+  font-size: clamp(4.2rem, 11vw, 7.6rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--retro-gold);
+  text-shadow: 4px 4px 0 var(--ink);
+  animation: countdownPop 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.countdown-number.is-smile {
+  font-size: clamp(1.6rem, 4.5vw, 2.6rem);
+  padding: 8px 22px;
+  background: var(--retro-gold);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+/* Shutter Flash */
+.flash-overlay {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.flash-overlay.is-flashing {
+  animation: shutterFlash 0.36s ease-out;
+}
+
+/* Camera Loading / Error Overlay */
+.camera-state {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  gap: 8px;
+  background: var(--camera-bg);
+  color: #edf6ef;
+}
+
+.camera-state-title {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.camera-state-hint {
+  max-width: 340px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(237, 246, 239, 0.72);
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(236, 196, 78, 0.25);
+  border-top-color: var(--retro-gold);
+  animation: spin 0.75s linear infinite;
+}
+
+/* Retro LCD Bottom Bar Inside Camera Housing */
+.camera-lcd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 9px;
+  color: rgba(226, 242, 231, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.lcd-info {
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lcd-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.lcd-timer-label {
+  margin-right: 4px;
+  color: rgba(226, 242, 231, 0.68);
+}
+
+.timer-btn {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--camera-line);
+  background: transparent;
+  color: rgba(226, 242, 231, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.timer-btn:hover:not(:disabled):not(.is-selected) {
+  border-color: rgba(236, 196, 78, 0.6);
+  color: #ffffff;
+}
+
+.timer-btn.is-selected {
+  background: var(--retro-gold);
+  border-color: var(--retro-gold);
+  color: var(--ink);
+}
+
+.timer-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 35mm Sprocket Filmstrip */
+.filmstrip-box {
+  background: var(--camera-bg);
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-hard);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sprockets {
+  height: 6px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    to right,
+    #eef6f0 0px,
+    #eef6f0 9px,
+    transparent 9px,
+    transparent 20px
+  );
+  opacity: 0.92;
+}
+
+.filmstrip-frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.slot-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 540 / 325;
+  border: 1.5px solid var(--camera-line);
+  background: var(--camera-frame);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  padding: 0;
+  transition: border-color 0.14s ease, transform 0.1s ease;
+}
+
+.slot-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.slot-btn.is-done .slot-thumb {
+  opacity: 1;
+}
+
+.slot-num {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgba(235, 246, 239, 0.72);
+  transition: opacity 0.16s ease;
+}
+
+.slot-btn.is-done .slot-num {
+  opacity: 0;
+}
+
+.slot-retake-tag {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  z-index: 3;
+  display: none;
+  padding: 2px 6px;
+  background: var(--retro-gold);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.slot-btn.is-active {
+  border-color: var(--retro-gold);
+  box-shadow: inset 0 0 0 1.5px var(--retro-gold);
+}
+
+.slot-btn.is-active .slot-num {
+  color: var(--retro-gold);
+}
+
+.slot-btn.is-retakeable {
+  cursor: pointer;
+}
+
+.slot-btn.is-retakeable .slot-retake-tag {
+  display: inline-block;
+}
+
+.slot-btn.is-retakeable:hover {
+  border-color: var(--retro-gold);
+}
+
+.slot-btn.is-retakeable:active {
+  transform: scale(0.98);
+}
+
+/* Action Deck & Mechanical Retro Buttons */
+.action-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-hard);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-retro-green {
+  background: var(--iai-green);
+  color: #ffffff;
+}
+
+.btn-retro-green:hover:not(:disabled) {
+  background: var(--iai-green-hover);
+}
+
+.shutter-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--retro-gold);
+  border: 2px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.btn-retro-gold {
+  background: var(--retro-gold);
+  color: var(--ink);
+}
+
+.btn-retro-gold:hover:not(:disabled) {
+  background: var(--retro-gold-hover);
+}
+
+.btn-retro-light {
+  min-height: 42px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.btn-retro-light:hover:not(:disabled) {
+  background: var(--header-bg);
+}
+
+.retro-footnote {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.retro-footnote kbd {
+  padding: 1px 6px;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Right Column: Retro Proofing Box */
+.print-box {
+  background: var(--panel-bg);
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-hard);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.print-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--header-bg);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.print-box-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.strip-paper {
+  height: min(550px, calc(100dvh - 185px));
+  aspect-ratio: 1 / 2;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--shadow-hard-sm);
+  overflow: hidden;
+}
+
+.strip-paper.is-updated {
+  animation: stripPop 0.3s ease;
+}
+
+#stripCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Keyframes */
+@keyframes countdownPop {
+  0% { transform: scale(0.6); opacity: 0; }
+  35% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes shutterFlash {
+  0% { opacity: 0.94; }
+  100% { opacity: 0; }
+}
+
+@keyframes stripPop {
+  0% { transform: scale(0.98); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Mobile Layout (Matches Uploaded Retro Mockup) */
+@media (max-width: 880px) {
+  body {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .retro-console {
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .console-header {
+    padding: 12px 14px;
+  }
+
+  .brand-title {
+    font-size: 1.05rem;
+  }
+
+  .brand-org {
+    font-size: 0.72rem;
+  }
+
+  .retro-status {
+    padding: 5px 10px;
+    font-size: 0.7rem;
+  }
+
+  .console-body {
+    grid-template-columns: 1fr;
+    padding: 14px;
+    gap: 16px;
+  }
+
+  .camera-lcd-bar {
+    font-size: 0.66rem;
+  }
+
+  .retro-footnote {
+    display: none;
+  }
+
+  .strip-paper {
+    height: auto;
+    width: min(300px, 78vw);
+  }
+}
